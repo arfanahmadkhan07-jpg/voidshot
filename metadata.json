@@ -1,0 +1,6 @@
+{
+  "name": "Starfighter Vector",
+  "description": "Mobile-first 3D space shooter built with vanilla JavaScript and Three.js.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

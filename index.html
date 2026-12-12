@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>VOIDSHOT</title>
+  <meta name="description" content="Mobile-first 3D space shooter built with vanilla JavaScript and Three.js." />
+  <meta property="og:title" content="VOIDSHOT — 3D Space Shooter" />
+  <meta property="og:description" content="Mobile-first 3D space shooter built with vanilla JavaScript and Three.js." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="menu-active">
+  <canvas id="game-canvas" aria-label="3D Space Shooter Viewport"></canvas>
+
+  <!-- Start Menu Overlay -->
+  <div id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="voidshot-heading">
+    <div class="menu-top-left">
+      <button id="account-btn" class="menu-top-btn" type="button" aria-label="Account Sign Up or Log In">ACCOUNT</button>
+      <button id="settings-btn" class="menu-top-btn" type="button" aria-label="Settings">SETTINGS</button>
+    </div>
+    <div class="menu-points-badge" aria-label="Total Points">
+      <span class="menu-points-label">POINTS</span>
+      <span id="menu-points-value" class="menu-points-value">0</span>
+    </div>
+
+    <h1 id="voidshot-heading" class="voidshot-title">VOIDSHOT</h1>
+    <button id="start-btn" class="primary-cta" type="button">START</button>
+
+    <div class="menu-tabs-row" role="tablist" aria-label="Start Menu Options">
+      <button id="tab-upgrades-btn" class="menu-tab-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="upgrades-overlay">UPGRADES</button>
+      <button id="tab-checkpoint-btn" class="menu-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-checkpoint">CHECKPOINT</button>
+      <button id="tab-stats-btn" class="menu-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-stats">STATS</button>
+      <button id="tab-skins-btn" class="menu-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-skins">SKINS</button>
+    </div>
+
+    <div id="panel-checkpoint" class="menu-tab-panel" role="tabpanel" aria-labelledby="tab-checkpoint-btn">
+      <div class="menu-panel-header"><span class="menu-panel-title">CHECKPOINT</span><button class="menu-panel-close" data-close-tab type="button">CLOSE</button></div>
+      <div id="checkpoint-list" class="checkpoint-list"></div>
+    </div>
+
+    <div id="panel-stats" class="menu-tab-panel" role="tabpanel" aria-labelledby="tab-stats-btn">
+      <div class="menu-panel-header"><span class="menu-panel-title">STATS</span><button class="menu-panel-close" data-close-tab type="button">CLOSE</button></div>
+      <div class="stats-list">
+        <div class="stat-row"><span class="stat-row-label">Most Points in a Single Run</span><span id="stat-most-points" class="stat-row-value">0</span></div>
+        <div class="stat-row"><span class="stat-row-label">Most Waves in a Single Run</span><span id="stat-most-waves" class="stat-row-value">0</span></div>
+        <div class="stat-row"><span class="stat-row-label">Total Enemies Destroyed</span><span id="stat-total-enemies" class="stat-row-value">0</span></div>
+        <div class="stat-row"><span class="stat-row-label">Total Bosses Destroyed</span><span id="stat-total-bosses" class="stat-row-value">0</span></div>
+        <div class="stat-row"><span class="stat-row-label">Total Points</span><span id="stat-total-points" class="stat-row-value">0</span></div>
+      </div>
+    </div>
+
+    <div id="panel-skins" class="menu-tab-panel" role="tabpanel" aria-labelledby="tab-skins-btn">
+      <div class="menu-panel-header"><span class="menu-panel-title">SKINS &bull; 1,000 PTS PER SLOT</span><button class="menu-panel-close" data-close-tab type="button">CLOSE</button></div>
+      <div class="skins-layout">
+        <div id="skin-slot-btns" class="skin-slot-btns" role="group" aria-label="Ship Color Slots">
+          <button class="skin-slot-btn active" data-skin-slot="primary" type="button">
+            <span class="skin-slot-dot" id="skin-dot-primary"></span>
+            <span class="skin-slot-meta"><span class="skin-slot-name">PRIMARY</span><span class="skin-slot-color" id="skin-label-primary">FROST WHITE</span></span>
+          </button>
+          <button class="skin-slot-btn" data-skin-slot="secondary" type="button">
+            <span class="skin-slot-dot" id="skin-dot-secondary"></span>
+            <span class="skin-slot-meta"><span class="skin-slot-name">SECONDARY</span><span class="skin-slot-color" id="skin-label-secondary">VOID BLACK</span></span>
+          </button>
+          <button class="skin-slot-btn" data-skin-slot="accent" type="button">
+            <span class="skin-slot-dot" id="skin-dot-accent"></span>
+            <span class="skin-slot-meta"><span class="skin-slot-name">ACCENT</span><span class="skin-slot-color" id="skin-label-accent">ION BLUE</span></span>
+          </button>
+        </div>
+        <div class="skin-palette-wrap">
+          <div id="skin-palette-grid" class="skin-palette-grid" role="group" aria-label="16 Ship Colors"></div>
+          <p id="skins-status" class="skins-status-line" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Upgrades Overlay -->
+  <div id="upgrades-overlay" role="dialog" aria-modal="true" aria-labelledby="upgrades-screen-title">
+    <div class="upgrades-topbar">
+      <div class="upgrades-topbar-left">
+        <button id="upgrades-back-btn" class="upgrades-back-btn" type="button" aria-label="Back to Menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>BACK</span>
+        </button>
+        <h2 id="upgrades-screen-title" class="upgrades-heading">UPGRADES</h2>
+      </div>
+      <div class="upgrades-points-pill" aria-label="Total Points">
+        <span class="menu-points-label">POINTS</span>
+        <span id="upgrades-points-value" class="menu-points-value">0</span>
+      </div>
+    </div>
+
+    <div class="upgrades-body">
+      <div class="upgrades-sidebar" role="tablist" aria-label="Upgrade Categories">
+        <button id="upgrade-tab-damage" class="upgrade-subtab-btn active" data-upgrade-tab="damage" type="button" role="tab" aria-selected="true" aria-controls="upgrade-panel-damage">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="6"/><line x1="12" y1="20" x2="12" y2="3"/><line x1="18" y1="20" x2="18" y2="6"/><circle cx="6" cy="5.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="5.2" r="1.2" fill="currentColor" stroke="none"/></svg>
+          <span>DAMAGE</span>
+        </button>
+        <button id="upgrade-tab-points" class="upgrade-subtab-btn" data-upgrade-tab="points" type="button" role="tab" aria-selected="false" aria-controls="upgrade-panel-points">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" stroke-opacity="0.55"/><line x1="12" y1="8.5" x2="12" y2="15.5"/></svg>
+          <span>POINTS</span>
+        </button>
+        <button id="upgrade-tab-health" class="upgrade-subtab-btn" data-upgrade-tab="health" type="button" role="tab" aria-selected="false" aria-controls="upgrade-panel-health">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6,4 18,4 21,7 21,17 18,20 6,20 3,17 3,7"/><circle cx="7" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="16" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="16" r="1" fill="currentColor" stroke="none"/></svg>
+          <span>HEALTH</span>
+        </button>
+        <button id="upgrade-tab-utilities" class="upgrade-subtab-btn" data-upgrade-tab="utilities" type="button" role="tab" aria-selected="false" aria-controls="upgrade-panel-utilities">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="14" r="6.5"/><path d="M14.5 9.2l1.8-1.8"/><path d="M16.5 7.2c1.2-1.5 2.8-1.5 4-0.5"/><circle cx="20.5" cy="6.7" r="1.1" fill="currentColor" stroke="none"/></svg>
+          <span>UTILITIES</span>
+        </button>
+      </div>
+
+      <div class="upgrades-stage">
+        <div id="upgrade-panel-damage" class="upgrade-subpanel active" role="tabpanel" aria-labelledby="upgrade-tab-damage">
+          <div class="upgrade-tree-zoom-wrap">
+            <div id="upgrade-tree-damage" class="upgrade-tree-board">
+              <svg id="upgrade-lines-damage" class="upgrade-tree-lines" aria-hidden="true"></svg>
+              <div id="upgrade-nodes-damage" class="upgrade-tree-nodes"></div>
+            </div>
+          </div>
+        </div>
+        <div id="upgrade-panel-points" class="upgrade-subpanel" role="tabpanel" aria-labelledby="upgrade-tab-points"><div class="upgrade-empty-tree"><span>POINTS UPGRADE TREE</span></div></div>
+        <div id="upgrade-panel-health" class="upgrade-subpanel" role="tabpanel" aria-labelledby="upgrade-tab-health">
+          <div class="upgrade-tree-zoom-wrap">
+            <div id="upgrade-tree-health" class="upgrade-tree-board">
+              <svg id="upgrade-lines-health" class="upgrade-tree-lines" aria-hidden="true"></svg>
+              <div id="upgrade-nodes-health" class="upgrade-tree-nodes health-tree"></div>
+            </div>
+          </div>
+        </div>
+        <div id="upgrade-panel-utilities" class="upgrade-subpanel" role="tabpanel" aria-labelledby="upgrade-tab-utilities"><div class="upgrade-empty-tree"><span>UTILITIES UPGRADE TREE</span></div></div>
+      </div>
+      <div id="upgrades-zoom-controls" class="upgrades-zoom-controls" aria-label="Upgrade Tree Zoom Controls">
+        <button id="upgrades-zoom-out" class="upgrades-zoom-btn" type="button" aria-label="Zoom Out">−</button>
+        <button id="upgrades-zoom-fit" class="upgrades-zoom-btn upgrades-zoom-pct" type="button" title="Fit Full Tree" aria-label="Reset Zoom to Fit">100%</button>
+        <button id="upgrades-zoom-in" class="upgrades-zoom-btn" type="button" aria-label="Zoom In">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Modal (Log In / Sign Up / Log Out) -->
+  <div id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="account-card">
+      <div class="menu-panel-header"><span id="account-modal-title" class="menu-panel-title">ACCOUNT</span><button id="account-close-btn" class="menu-panel-close" type="button">CLOSE</button></div>
+
+      <div id="account-auth-view">
+        <div class="account-tabs" role="tablist" aria-label="Account Mode">
+          <button id="account-mode-login" class="menu-tab-btn active" type="button" role="tab" aria-selected="true">LOG IN</button>
+          <button id="account-mode-signup" class="menu-tab-btn" type="button" role="tab" aria-selected="false">SIGN UP</button>
+        </div>
+        <form id="account-form" class="account-form" novalidate>
+          <div class="account-field">
+            <label for="account-tag">TAG NAME (@HANDLE)</label>
+            <input id="account-tag" class="account-input" type="text" maxlength="24" autocomplete="username" spellcheck="false" placeholder="Unique tag (e.g. AcePilot_07)" required />
+          </div>
+          <div id="account-display-field" class="account-field" style="display: none;">
+            <label for="account-username">DISPLAY NAME</label>
+            <input id="account-username" class="account-input" type="text" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="Any display name (repeats OK)" />
+          </div>
+          <div class="account-field">
+            <label for="account-password">PASSWORD / PIN</label>
+            <input id="account-password" class="account-input" type="password" maxlength="64" autocomplete="current-password" placeholder="Enter password or PIN" required />
+          </div>
+          <p id="account-status" class="account-status" aria-live="polite"></p>
+          <button id="account-submit-btn" class="primary-cta account-submit-btn" type="submit">LOG IN</button>
+        </form>
+      </div>
+
+      <div id="account-logged-view" class="account-logged-box" style="display: none;">
+        <div class="account-user-pill">
+          <span class="account-user-label">SIGNED IN AS</span>
+          <span id="account-user-name" class="account-user-name"></span>
+          <span id="account-user-tag" class="account-user-tag"></span>
+        </div>
+        <form id="account-edit-form" class="account-form" novalidate style="text-align: left;">
+          <div class="account-field">
+            <label for="account-edit-name">CHANGE DISPLAY NAME</label>
+            <div class="account-edit-row">
+              <input id="account-edit-name" class="account-input" type="text" maxlength="24" autocomplete="nickname" placeholder="New display name" required />
+              <button id="account-save-name-btn" class="account-edit-btn" type="submit">SAVE</button>
+            </div>
+          </div>
+          <p id="account-edit-status" class="account-status" role="status" aria-live="polite"></p>
+        </form>
+        <p class="account-status">Cloud progress auto-sync active</p>
+        <button id="account-logout-btn" class="account-logout-btn" type="button">LOG OUT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (General & Debug Hax) -->
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="account-card">
+      <div class="menu-panel-header"><span id="settings-modal-title" class="menu-panel-title">SETTINGS</span><button id="settings-close-btn" class="menu-panel-close" type="button">CLOSE</button></div>
+
+      <div class="account-tabs" role="tablist" aria-label="Settings Tabs">
+        <button id="settings-tab-general" class="menu-tab-btn active" type="button" role="tab" aria-selected="true">GENERAL</button>
+        <button id="settings-tab-debug" class="menu-tab-btn" type="button" role="tab" aria-selected="false">DEBUG HAX</button>
+      </div>
+
+      <div id="settings-panel-general" class="settings-section">
+        <span class="settings-group-label">CONTROLS</span>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">AIM SENSITIVITY</span><span class="setting-desc">Scales mouse aim &amp; touch aim stick speed</span></div>
+            <span id="setting-sens-val" class="setting-val-badge">100</span>
+          </div>
+          <input id="setting-sens-range" class="setting-range" type="range" min="30" max="220" step="5" value="100" aria-label="Aim Sensitivity" />
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><span class="setting-title">INVERT JOYSTICK Y-AXIS</span><span class="setting-desc">Flip vertical movement on left steering stick</span></div>
+          <button id="setting-inverty-toggle" class="toggle-pill" type="button" aria-pressed="false">OFF</button>
+        </div>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">MOBILE JOYSTICK SIZE</span><span class="setting-desc">Scale left &amp; right touch stick sizes</span></div>
+            <span id="setting-joysize-val" class="setting-val-badge">100%</span>
+          </div>
+          <input id="setting-joysize-range" class="setting-range" type="range" min="70" max="150" step="5" value="100" aria-label="Mobile Joystick Size" />
+        </div>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">MOBILE JOYSTICK OPACITY</span><span class="setting-desc">Transparency of virtual touch joysticks</span></div>
+            <span id="setting-joyopacity-val" class="setting-val-badge">86%</span>
+          </div>
+          <input id="setting-joyopacity-range" class="setting-range" type="range" min="20" max="100" step="2" value="86" aria-label="Mobile Joystick Opacity" />
+        </div>
+
+        <span class="settings-group-label">GRAPHICS &amp; DISPLAY</span>
+        <div class="setting-row stacked">
+          <div class="setting-info"><span class="setting-title">GRAPHICS PRESET</span><span class="setting-desc">Adjusts resolution scale, starfield density &amp; effects</span></div>
+          <div id="setting-gfx-pills" class="segmented-pills" role="group" aria-label="Graphics Preset">
+            <button class="seg-pill" data-gfx="low" type="button">LOW</button>
+            <button class="seg-pill active" data-gfx="normal" type="button">NORMAL</button>
+            <button class="seg-pill" data-gfx="high" type="button">HIGH</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><span class="setting-title">PERFORMANCE STATS</span><span class="setting-desc">Show live FPS, frame time &amp; entity count in runs</span></div>
+          <button id="setting-perf-toggle" class="toggle-pill" type="button" aria-pressed="false">OFF</button>
+        </div>
+
+        <span class="settings-group-label">RETICLE</span>
+        <div class="setting-row stacked">
+          <div class="setting-info"><span class="setting-title">RETICLE STYLE</span></div>
+          <div id="setting-reticle-styles" class="segmented-pills cols-4" role="group" aria-label="Reticle Style">
+            <button class="seg-pill active" data-rstyle="classic" type="button">CLASSIC</button>
+            <button class="seg-pill" data-rstyle="cross" type="button">CROSS</button>
+            <button class="seg-pill" data-rstyle="brackets" type="button">BRACKETS</button>
+            <button class="seg-pill" data-rstyle="dot" type="button">DOT</button>
+          </div>
+        </div>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">RETICLE COLOR</span><span class="setting-desc">Slide across any hue</span></div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="setting-reticle-preview" class="reticle-hue-preview" aria-hidden="true"></span>
+              <span id="setting-reticle-hue-val" class="setting-val-badge">199&deg;</span>
+            </div>
+          </div>
+          <div class="reticle-hue-row">
+            <input id="setting-reticle-hue" class="setting-range setting-hue-range" type="range" min="0" max="360" step="1" value="199" aria-label="Reticle Color Hue Slider" />
+          </div>
+        </div>
+
+        <span class="settings-group-label">AUDIO</span>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">MASTER VOLUME</span></div>
+            <span id="setting-vol-master-val" class="setting-val-badge">100%</span>
+          </div>
+          <input id="setting-vol-master" class="setting-range" type="range" min="0" max="100" step="5" value="100" aria-label="Master Volume" />
+        </div>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">WEAPONS / LASERS</span></div>
+            <span id="setting-vol-laser-val" class="setting-val-badge">100%</span>
+          </div>
+          <input id="setting-vol-laser" class="setting-range" type="range" min="0" max="100" step="5" value="100" aria-label="Weapons and Lasers Volume" />
+        </div>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">EXPLOSIONS / HITS</span></div>
+            <span id="setting-vol-impact-val" class="setting-val-badge">100%</span>
+          </div>
+          <input id="setting-vol-impact" class="setting-range" type="range" min="0" max="100" step="5" value="100" aria-label="Explosions and Hits Volume" />
+        </div>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">UI SOUNDS</span></div>
+            <span id="setting-vol-ui-val" class="setting-val-badge">100%</span>
+          </div>
+          <input id="setting-vol-ui" class="setting-range" type="range" min="0" max="100" step="5" value="100" aria-label="UI Sounds Volume" />
+        </div>
+        <div class="setting-row stacked">
+          <div class="setting-head-row">
+            <div class="setting-info"><span class="setting-title">MUSIC</span></div>
+            <span id="setting-vol-music-val" class="setting-val-badge">100%</span>
+          </div>
+          <input id="setting-vol-music" class="setting-range" type="range" min="0" max="100" step="5" value="100" aria-label="Music Volume" />
+        </div>
+
+        <span class="settings-group-label">DATA &amp; PROGRESS</span>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">RESET PROGRESS</span>
+            <span class="setting-desc">Wipe upgrades, points, stats &amp; checkpoints</span>
+          </div>
+          <button id="setting-reset-progress-btn" class="danger-pill" type="button">RESET</button>
+        </div>
+        <p id="setting-reset-status" class="setting-feedback" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="settings-panel-debug" class="settings-section" style="display: none;">
+        <div class="setting-row">
+          <div class="setting-info"><span class="setting-title">ANY LEVEL</span><span class="setting-desc">Select any wave or Boss Wave in Checkpoint</span></div>
+          <button id="debug-anylevel-toggle" class="toggle-pill" type="button" aria-pressed="false">OFF</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><span class="setting-title">IMMORTALITY</span><span class="setting-desc">Prevents player health from dropping</span></div>
+          <button id="debug-immortal-toggle" class="toggle-pill" type="button" aria-pressed="false">OFF</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><span class="setting-title">NO OVERHEAT</span><span class="setting-desc">Disables weapon heat buildup &amp; lockout</span></div>
+          <button id="debug-noheat-toggle" class="toggle-pill" type="button" aria-pressed="false">OFF</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><span class="setting-title">1-HIT KILL</span><span class="setting-desc">Player lasers destroy any target in 1 shot</span></div>
+          <button id="debug-onehit-toggle" class="toggle-pill" type="button" aria-pressed="false">OFF</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><span class="setting-title">INF POINTS</span><span class="setting-desc">Buy any upgrade freely (excluded from cloud point totals)</span></div>
+          <button id="debug-infpoints-toggle" class="toggle-pill" type="button" aria-pressed="false">OFF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Progress Confirmation Modal -->
+  <div id="reset-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-title">
+    <div class="account-card reset-confirm-card">
+      <div class="menu-panel-header">
+        <span id="reset-confirm-title" class="menu-panel-title">RESET PROGRESS</span>
+        <button id="reset-confirm-close-btn" class="menu-panel-close" type="button">CLOSE</button>
+      </div>
+      <p class="reset-confirm-msg">Reset all unlocked Damage &amp; Health upgrades, points, career stats, and checkpoints back to their fresh starting state?</p>
+      <p id="reset-confirm-scope" class="reset-confirm-sub">This action cannot be undone.</p>
+      <p id="reset-confirm-status" class="account-status" role="status" aria-live="polite"></p>
+      <div class="reset-confirm-actions">
+        <button id="reset-cancel-btn" class="reset-cancel-btn" type="button">CANCEL</button>
+        <button id="reset-confirm-btn" class="reset-confirm-btn" type="button">CONFIRM RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Performance Stats Overlay (Toggleable in Settings) -->
+  <div id="perf-stats-hud" aria-hidden="true">
+    <span id="perf-fps-val">60 FPS</span>
+    <span id="perf-ms-val">16.7 ms</span>
+    <span id="perf-ent-val">0 ENT</span>
+  </div>
+
+  <!-- Top HUD -->
+  <header id="hud">
+    <div class="hud-group hud-vitals-group">
+      <div class="hud-stat">
+        <span class="hud-label">HULL</span>
+        <div id="health-track" class="bar-track shield-track" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="4"><div id="shield-fill" class="bar-fill shield-fill"></div></div>
+        <span id="shield-text" class="hud-value">4 / 4</span>
+      </div>
+      <div id="hud-shield-stat" class="hud-stat" style="display: none;">
+        <span class="hud-label">SHIELD</span>
+        <div id="energy-shield-track" class="bar-track energy-shield-track" role="progressbar" aria-valuemin="0" aria-valuemax="2" aria-valuenow="2"><div id="energy-shield-fill" class="bar-fill energy-shield-fill"></div></div>
+        <span id="energy-shield-text" class="hud-value">0.0</span>
+      </div>
+    </div>
+
+    <div class="hud-right-wrap">
+      <div class="hud-group">
+        <div class="hud-stat"><span id="wave-label" class="hud-label">WAVE</span><span id="wave-value" class="hud-value">1</span></div>
+        <div class="hud-stat"><span class="hud-label">SCORE</span><span id="score-value" class="hud-value">0</span><span id="score-mult" class="hud-mult" style="display: none;">2x</span></div>
+      </div>
+      <button id="pause-btn" type="button" aria-label="Pause Game" title="Pause">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Corner Fullscreen Toggle -->
+  <button id="fullscreen-btn" type="button" aria-label="Toggle Fullscreen" aria-pressed="false" title="Fullscreen">
+    <svg id="fs-enter-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+    <svg id="fs-exit-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+  </button>
+
+  <!-- Boss HP & Meteor Storm HUDs -->
+  <div id="boss-hud" class="center-round-hud" role="progressbar" aria-label="Boss Hull" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+    <div class="boss-hud-header"><span class="boss-hud-title">BOSS HULL</span><span id="boss-hp-text" class="boss-hud-hp">100 / 100</span></div>
+    <div class="bar-track boss-track"><div id="boss-hp-fill" class="bar-fill boss-fill"></div></div>
+  </div>
+
+  <div id="storm-hud" class="center-round-hud" role="progressbar" aria-label="Meteor Storm" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+    <div class="boss-hud-header"><span class="storm-hud-title">METEOR STORM</span><span id="storm-time-text" class="boss-hud-hp">18.0s</span></div>
+    <div class="bar-track boss-track"><div id="storm-fill" class="bar-fill storm-fill"></div></div>
+  </div>
+
+  <div id="wave-banner" aria-live="polite">WAVE 1</div>
+
+  <!-- Dual-Thumb Touch Controls -->
+  <div id="steer-zone"></div>
+  <div id="joystick-base" class="joy-base"><div id="joystick-knob" class="joy-knob"></div></div>
+  <div id="aim-joystick-wrap" aria-label="Aim and Fire Joystick">
+    <div id="aim-joystick-base" class="joy-base">
+      <div id="aim-joystick-knob" class="joy-knob">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+      </div>
+    </div>
+  </div>
+  <div id="steer-hint" class="touch-hint">Touch &amp; drag left side to steer</div>
+  <div id="aim-hint" class="touch-hint">Drag right stick to aim &amp; fire</div>
+
+  <!-- Aiming Reticle(s) -->
+  <div id="aim-reticle" class="aim-reticle" aria-hidden="true">
+    <svg viewBox="0 0 40 40" fill="none">
+      <circle class="reticle-lock-arc" cx="20" cy="20" r="16" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="100.53" transform="rotate(-90 20 20)"/>
+      <rect class="reticle-autolock-diamond" x="10" y="10" width="20" height="20" rx="1.2" stroke="#60a5fa" stroke-width="1.8" transform="rotate(45 20 20)"/>
+      <circle class="reticle-ring" cx="20" cy="20" r="12" stroke="#38bdf8" stroke-width="1.6" stroke-opacity="0.88"/>
+      <circle class="reticle-dot" cx="20" cy="20" r="2.2" fill="#e0f2fe"/>
+      <line class="reticle-tick" x1="20" y1="2" x2="20" y2="8" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+      <line class="reticle-tick" x1="20" y1="32" x2="20" y2="38" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+      <line class="reticle-tick" x1="2" y1="20" x2="8" y2="20" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+      <line class="reticle-tick" x1="32" y1="20" x2="38" y2="20" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+      <path class="reticle-bracket" d="M12 6H6v6 M28 6h6v6 M12 34H6v-6 M28 34h6v-6" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div id="aim-reticle-2" class="aim-reticle" aria-hidden="true"></div>
+
+  <!-- Weapon Overheat Meter -->
+  <div id="heat-hud" role="progressbar" aria-label="Weapon Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="heat-hud-header"><span id="heat-label" class="heat-hud-label">WEAPON HEAT</span><span id="heat-value" class="heat-hud-value">0%</span></div>
+    <div class="bar-track heat-track"><div id="heat-fill" class="bar-fill heat-fill"></div></div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="gameover-card pause-card">
+      <h2 id="pause-title">PAUSED</h2>
+      <div class="pause-actions">
+        <button id="pause-resume-btn" class="primary-cta pause-bar-btn" type="button">Resume</button>
+        <button id="pause-menu-btn" class="pause-bar-btn" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="gameover-card">
+      <h2 id="gameover-title">HULL BROKEN</h2>
+      <p class="gameover-stats">Final Score: <strong id="final-score">0</strong> &middot; <span id="final-wave-prefix">Wave </span><strong id="final-wave">1</strong></p>
+      <div class="gameover-actions">
+        <button id="restart-btn" class="primary-cta" type="button">Launch Again</button>
+        <button id="menu-btn" type="button">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portrait Orientation Lock Overlay -->
+  <div id="rotate-overlay" role="alert">
+    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></svg>
+    <h1>Rotate your phone to Landscape</h1>
+    <p>Turn your device sideways to steer with your left thumb and aim &amp; fire with your right thumb.</p>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import {
+      PLAY_AREA_SCALE, BASE_PLAYER_HP,
+      CAMERA_FOV, CAMERA_NEAR, CAMERA_FAR, CAMERA_POSITION,
+      STAR_COUNT, STAR_DEPTH, STREAK_COUNT,
+      SHIELD_RECHARGE_DELAY
+    } from './config.js';
+    import { sfx, unlockAudio, bindAudioSettings } from './audio.js';
+    import {
+      bindStorageRuntime, userSettings, getActiveGraphicsCfg,
+      debugHax, getHullRegenRate
+    } from './storage.js';
+    import { updatePlayerHullTexture } from './ship_mesh.js';
+    import {
+      applyEquippedSkinsToShip,
+      syncPreRunPlayerState, updateHeatMeterVisual, updateAimReticleState,
+      updateLockOn,
+      getShieldRechargeRate, getShieldDamageMultiplier,
+      triggerShieldHitEffect, updateShieldEffects,
+      updatePlayerAndWeapons, updateIdleShipPose,
+      markAimDirty, initPlayerModule
+    } from './player.js';
+    import {
+      nextFreeInstanced, playerLasers, scatterShots, enemyLasers, meteors, redShips, minions, boss,
+      spawnExplosion, hitsPlayer, updateEnemiesAndWaves, initEnemiesModule
+    } from './enemies.js';
+    import {
+      initUiModule, applyUserSettings, syncHUD, syncBossHUD, syncStormHUD,
+      showWaveBanner, unlockCheckpoint, refreshAllProgressUI,
+      pauseGame, resumeGame, handleUiEscape, showGameOverUI,
+      isUpgradesOverlayOpen, updatePerfStats
+    } from './ui.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    // -------------------------------------------------------------------------
+    // 1. WebGL Renderer, Scene & Lighting
+    // -------------------------------------------------------------------------
+    const canvas = $('game-canvas');
+    const isSoftwareGl = (() => {
+      try {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return false;
+      }
+    })();
+
+    bindAudioSettings(() => userSettings);
+    let activeStarCount = getActiveGraphicsCfg().stars;
+    let activeStreakCount = getActiveGraphicsCfg().streaks;
+    let activeParticleScale = getActiveGraphicsCfg().particleScale;
+
+    const getTargetDpr = () => {
+      if (isSoftwareGl) return 1;
+      const dpr = window.devicePixelRatio || 1;
+      const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+      const presetMax = getActiveGraphicsCfg().dprMax;
+      return Math.min(dpr, isCoarse ? Math.min(1.5, presetMax) : presetMax);
+    };
+
+    let viewWidth = window.innerWidth;
+    let viewHeight = Math.max(1, window.innerHeight);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isSoftwareGl, powerPreference: 'high-performance', alpha: false, stencil: false });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = getActiveGraphicsCfg().exposure;
+    renderer.setPixelRatio(getTargetDpr());
+    renderer.setSize(viewWidth, viewHeight, false);
+    canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030612);
+    scene.fog = new THREE.FogExp2(0x030612, 0.0052);
+
+    // Lightweight procedural studio equirectangular env map (avoids RoomEnvironment 6-pass startup cost)
+    (() => {
+      const w = 32, h = 16;
+      const data = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        const v = y / (h - 1);
+        for (let x = 0; x < w; x++) {
+          const u = x / w;
+          const topGlow = Math.pow(Math.max(0, 1 - Math.abs(v - 0.18) * 3.2), 2);
+          const rimCyan = Math.pow(Math.max(0, 1 - Math.abs(v - 0.55) * 4.0), 2) * (0.45 + 0.55 * Math.cos(u * Math.PI * 2 + 1.2));
+          const idx = (y * w + x) * 4;
+          data[idx] = Math.min(255, Math.round(18 + topGlow * 225 + rimCyan * 40));
+          data[idx + 1] = Math.min(255, Math.round(24 + topGlow * 218 + rimCyan * 145));
+          data[idx + 2] = Math.min(255, Math.round(48 + topGlow * 200 + rimCyan * 205));
+          data[idx + 3] = 255;
+        }
+      }
+      const envTex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+      envTex.colorSpace = THREE.SRGBColorSpace;
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.magFilter = THREE.LinearFilter;
+      envTex.minFilter = THREE.LinearFilter;
+      envTex.needsUpdate = true;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose();
+      pmrem.dispose();
+    })();
+
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, viewWidth / viewHeight, CAMERA_NEAR, CAMERA_FAR);
+    camera.position.set(...CAMERA_POSITION);
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x1e1b4b, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.25);
+    keyLight.position.set(14, 20, 14);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.05);
+    rimLight.position.set(-12, -4, -18);
+    rimLight.visible = getActiveGraphicsCfg().rim;
+    scene.add(keyLight, rimLight);
+
+    // -------------------------------------------------------------------------
+    // 2. Procedural Web Audio SFX & Ambient Music (Imported from ./audio.js)
+    // -------------------------------------------------------------------------
+    const ensureAudioUnlockedOnGesture = () => {
+      if (!sfx.ctx || sfx.ctx.state !== 'running') unlockAudio();
+    };
+    window.addEventListener('pointerdown', ensureAudioUnlockedOnGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', ensureAudioUnlockedOnGesture, { capture: true, passive: true });
+    window.addEventListener('click', ensureAudioUnlockedOnGesture, { capture: true, passive: true });
+
+    // -------------------------------------------------------------------------
+    // 3. Fast-Moving 3D Starfield + Warp Streaks
+    // -------------------------------------------------------------------------
+    const starPositions = new Float32Array(STAR_COUNT * 3);
+    const starColors = new Float32Array(STAR_COUNT * 3);
+    const starSpeeds = new Float32Array(STAR_COUNT);
+    const palette = [0xffffff, 0xbae6fd, 0xfde68a, 0x93c5fd].map((c) => new THREE.Color(c));
+
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const idx = i * 3;
+      starPositions[idx] = (Math.random() - 0.5) * 135;
+      starPositions[idx + 1] = (Math.random() - 0.5) * 97.2;
+      starPositions[idx + 2] = -Math.random() * STAR_DEPTH + 20;
+      starSpeeds[i] = 48 + Math.random() * 75;
+      const c = palette[i % palette.length];
+      starColors[idx] = c.r; starColors[idx + 1] = c.g; starColors[idx + 2] = c.b;
+    }
+
+    const starGeo = new THREE.BufferGeometry();
+    const starPosAttr = new THREE.BufferAttribute(starPositions, 3);
+    starPosAttr.setUsage(THREE.DynamicDrawUsage);
+    starGeo.setAttribute('position', starPosAttr);
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+
+    const starCanvas = document.createElement('canvas');
+    starCanvas.width = starCanvas.height = 32;
+    const sCtx = starCanvas.getContext('2d');
+    const grad = sCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.45, 'rgba(200,235,255,0.75)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sCtx.fillStyle = grad;
+    sCtx.fillRect(0, 0, 32, 32);
+    const starTex = new THREE.CanvasTexture(starCanvas);
+    starTex.colorSpace = THREE.SRGBColorSpace;
+
+    const starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
+      size: 1.05, map: starTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    starField.frustumCulled = false;
+    starGeo.setDrawRange(0, activeStarCount);
+    scene.add(starField);
+
+    const streakMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.42 });
+    const streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.06, 5.5), streakMat, STREAK_COUNT);
+    streaks.frustumCulled = false;
+    streaks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    streaks.count = activeStreakCount;
+    const streakData = [];
+
+    for (let i = 0; i < STREAK_COUNT; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 9 + Math.random() * 44;
+      const item = { x: Math.cos(angle) * radius * 1.3, y: Math.sin(angle) * radius * 0.78, z: -Math.random() * STAR_DEPTH + 18, speed: 95 + Math.random() * 85 };
+      streakData.push(item);
+      const b = i * 16;
+      const arr = streaks.instanceMatrix.array;
+      arr[b] = 1; arr[b + 5] = 1; arr[b + 10] = 1; arr[b + 15] = 1;
+      arr[b + 12] = item.x; arr[b + 13] = item.y; arr[b + 14] = item.z;
+    }
+    streaks.instanceMatrix.needsUpdate = true;
+    scene.add(streaks);
+
+    // -------------------------------------------------------------------------
+    // 6. Game State, Persistence, Menu Tabs & HUD
+    // -------------------------------------------------------------------------
+    const state = {
+      started: false, paused: false, score: 0, wave: 1, isBossWave: false, isStormWave: false, bossesDefeatedCount: 0, hp: BASE_PLAYER_HP, maxHp: BASE_PLAYER_HP, shield: 0, maxShield: 0, shieldRegenDelay: 0, timeSinceLastHit: SHIELD_RECHARGE_DELAY, gameOver: false, runBanked: false, infPointsUsedInRun: false,
+      isPortrait: window.innerHeight > window.innerWidth,
+      shipX: 0, shipY: 0, velX: 0, velY: 0, invulnTimer: 0, shakeTimer: 0,
+      meteorTimer: 0.9, fireCooldown: 0, heat: 0, heatCoolDelayTimer: 0, overheated: false, overheatTimer: 0, heatWarned: false,
+      lockTarget: null, lockTime: 0, lockGrace: 0, autoLockTarget: null, prevLockTarget: null,
+      starSpeedFactor: 1.0, waveTotalEnemies: 1, waveSpawned: 0, waveSmallSpawned: 0, waveClearedCount: 0,
+      waveSpawnTimer: 0.6, waveBreakTimer: 0, stormTimer: 0, stormDuration: 0,
+      playAreaScale: 1.0, baseBoundsX: 7.5 * PLAY_AREA_SCALE, baseBoundsY: 4.0 * PLAY_AREA_SCALE,
+      boundsX: 7.5 * PLAY_AREA_SCALE, boundsY: 4.0 * PLAY_AREA_SCALE
+    };
+
+    let _frameCounter = 0;
+
+    initUiModule({
+      renderer,
+      camera,
+      getState: () => state,
+      getTargetDpr,
+      setViewportSize: (w, h) => { viewWidth = w; viewHeight = h; },
+      applyGraphicsSettings: (gfx) => {
+        activeStarCount = gfx.stars;
+        activeStreakCount = gfx.streaks;
+        activeParticleScale = gfx.particleScale;
+        starGeo.setDrawRange(0, activeStarCount);
+        streaks.count = activeStreakCount;
+        rimLight.visible = gfx.rim;
+        renderer.toneMappingExposure = gfx.exposure;
+        renderer.setPixelRatio(getTargetDpr());
+      },
+      onResumeTick: () => { lastTickMs = performance.now(); }
+    });
+
+    initEnemiesModule({
+      scene,
+      camera,
+      getState: () => state,
+      getActiveParticleScale: () => activeParticleScale,
+      applyPlayerDamage,
+      applyPlayerBeamDamage,
+      syncHUD,
+      syncBossHUD,
+      syncStormHUD,
+      showWaveBanner,
+      unlockCheckpoint
+    });
+
+    initPlayerModule({
+      renderer,
+      scene,
+      camera,
+      getState: () => state,
+      getViewWidth: () => viewWidth,
+      getViewHeight: () => viewHeight,
+      getFrameCounter: () => _frameCounter,
+      getBoss: () => boss,
+      getRedShips: () => redShips,
+      getMinions: () => minions,
+      getMeteors: () => meteors,
+      getPlayerLasers: () => playerLasers,
+      getScatterShots: () => scatterShots,
+      getEnemyLasers: () => enemyLasers,
+      nextFreeInstanced,
+      hitsPlayer,
+      applyPlayerDamage,
+      syncHUD,
+      pauseGame,
+      resumeGame,
+      onEscapeKey: handleUiEscape,
+      onVisibilityReturn: () => { lastTickMs = performance.now(); }
+    });
+
+    bindStorageRuntime({
+      getState: () => state,
+      onProgressApplied: () => {
+        applyEquippedSkinsToShip();
+        syncPreRunPlayerState();
+      },
+      onResetPreRunVisuals: () => {
+        applyEquippedSkinsToShip();
+        if (!state.started) {
+          syncPreRunPlayerState(true);
+          updateHeatMeterVisual();
+          updateAimReticleState();
+        }
+      },
+      onProgressUpdatedUI: () => refreshAllProgressUI()
+    });
+
+    // -------------------------------------------------------------------------
+    // 8. Main 60FPS Game Loop
+    // -------------------------------------------------------------------------
+    let lastTickMs = performance.now(), simElapsed = 0;
+
+    function afterDraw(cb) {
+      const gl = renderer.getContext();
+      if (!gl || typeof gl.fenceSync !== 'function') { window.setTimeout(cb, 80); return; }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (status === gl.UNSIGNALED) window.setTimeout(poll, 5);
+        else { if (sync) gl.deleteSync(sync); window.setTimeout(cb, 80); }
+      };
+      window.setTimeout(poll, 5);
+    }
+
+    function applyPlayerDamage(amount, hitPos) {
+      if (debugHax.immortality) {
+        if (state.invulnTimer <= 0 && !state.gameOver) sfx.immortalHit();
+        return;
+      }
+      if (state.invulnTimer > 0 || state.gameOver) return;
+      state.timeSinceLastHit = 0;
+      const hadShield = state.shield > 0;
+      let hpDmg = amount;
+      let shieldBroken = false;
+      if (hadShield) {
+        const shieldDmgMult = getShieldDamageMultiplier();
+        const effectiveShieldDmg = amount * shieldDmgMult;
+        if (state.shield >= effectiveShieldDmg) {
+          state.shield = Math.max(0, Math.round((state.shield - effectiveShieldDmg) * 100) / 100);
+          hpDmg = 0;
+          shieldBroken = state.shield <= 0;
+        } else {
+          const shieldBefore = state.shield;
+          state.shield = 0;
+          shieldBroken = true;
+          const unabsorbedFraction = effectiveShieldDmg > 1e-6 ? Math.max(0, 1 - shieldBefore / effectiveShieldDmg) : 1;
+          hpDmg = Math.max(0, Math.round(amount * unabsorbedFraction * 100) / 100);
+        }
+        triggerShieldHitEffect(shieldBroken);
+      }
+      spawnExplosion(hitPos, 14); sfx.hit(hadShield);
+      if (hpDmg > 0) state.hp = Math.max(0, Math.round((state.hp - hpDmg) * 100) / 100);
+      state.invulnTimer = 1.05; state.shakeTimer = hpDmg > 0 ? 0.35 : 0.22;
+      updatePlayerHullTexture(state.hp, state.maxHp); syncHUD();
+      if (state.hp <= 0) showGameOverUI();
+    }
+
+    function applyPlayerBeamDamage(amount, hitPos) {
+      if (debugHax.immortality) {
+        if (!state.gameOver) sfx.immortalHit();
+        return;
+      }
+      if (state.gameOver) return;
+      state.timeSinceLastHit = 0;
+      const hadShield = state.shield > 0;
+      let hpDmg = amount;
+      let shieldBroken = false;
+      if (hadShield) {
+        const shieldDmgMult = getShieldDamageMultiplier();
+        const effectiveShieldDmg = amount * shieldDmgMult;
+        if (state.shield >= effectiveShieldDmg) {
+          state.shield = Math.max(0, Math.round((state.shield - effectiveShieldDmg) * 100) / 100);
+          hpDmg = 0;
+          shieldBroken = state.shield <= 0;
+        } else {
+          const shieldBefore = state.shield;
+          state.shield = 0;
+          shieldBroken = true;
+          const unabsorbedFraction = effectiveShieldDmg > 1e-6 ? Math.max(0, 1 - shieldBefore / effectiveShieldDmg) : 1;
+          hpDmg = Math.max(0, Math.round(amount * unabsorbedFraction * 100) / 100);
+        }
+        triggerShieldHitEffect(shieldBroken, true);
+      }
+      spawnExplosion(hitPos, 4, 0.55); sfx.beamTick(hadShield);
+      if (hpDmg > 0) state.hp = Math.max(0, Math.round((state.hp - hpDmg) * 100) / 100);
+      state.shakeTimer = Math.max(state.shakeTimer, 0.08);
+      updatePlayerHullTexture(state.hp, state.maxHp); syncHUD();
+      if (state.hp <= 0) showGameOverUI();
+    }
+
+    function updateStarfield(dt, isBossStop, isStormSpeed) {
+      const targetStarFactor = !state.started ? 0.65 : state.gameOver ? 0.35 : isBossStop ? 0.0 : isStormSpeed ? 1.35 : 1.0;
+      state.starSpeedFactor = THREE.MathUtils.damp(state.starSpeedFactor, targetStarFactor, isBossStop ? 2.4 : 2.2, dt);
+      if (isBossStop && state.starSpeedFactor < 0.008) state.starSpeedFactor = 0;
+      const speedMul = state.starSpeedFactor;
+      if (speedMul <= 0) { streaks.visible = false; return; }
+
+      const starPosAttr = starGeo.attributes.position, arr = starPosAttr.array;
+      for (let i = 0; i < activeStarCount; i++) {
+        const idx = i * 3 + 2;
+        arr[idx] += starSpeeds[i] * speedMul * dt;
+        if (arr[idx] > 22) arr[idx] = -STAR_DEPTH + Math.random() * 20;
+      }
+      starPosAttr.needsUpdate = true;
+
+      streakMat.opacity = 0.42 * Math.min(1, speedMul * 1.15);
+      streaks.visible = true;
+      const sArr = streaks.instanceMatrix.array, sz = Math.max(0.05, speedMul);
+      for (let i = 0; i < activeStreakCount; i++) {
+        const item = streakData[i];
+        item.z += item.speed * speedMul * dt;
+        if (item.z > 24) item.z = -STAR_DEPTH + Math.random() * 25;
+        const b = i * 16;
+        sArr[b + 10] = sz; sArr[b + 12] = item.x; sArr[b + 13] = item.y; sArr[b + 14] = item.z;
+      }
+      streaks.instanceMatrix.needsUpdate = true;
+    }
+
+    function update(dt, elapsed) {
+      if (state.paused) return;
+      _frameCounter++; markAimDirty();
+      const isBossStop = state.started && !state.gameOver && state.isBossWave && boss.active;
+      const isStormSpeed = state.started && !state.gameOver && !state.isBossWave && state.isStormWave && state.stormTimer > 0;
+      updateStarfield(dt, isBossStop, isStormSpeed);
+
+      if (!state.started) {
+        updateIdleShipPose(dt, elapsed);
+        return;
+      }
+      updateShieldEffects(dt, elapsed);
+      if (state.isPortrait || state.gameOver) return;
+      if (debugHax.infPoints) state.infPointsUsedInRun = true;
+
+      updatePlayerAndWeapons(dt, elapsed, isBossStop);
+      state.timeSinceLastHit += dt;
+      let hudDirty = false;
+      if (state.timeSinceLastHit >= SHIELD_RECHARGE_DELAY) {
+        const shieldRate = getShieldRechargeRate();
+        if (shieldRate > 0 && state.maxShield > 0 && state.shield < state.maxShield) {
+          state.shield = Math.min(state.maxShield, state.shield + shieldRate * dt);
+          hudDirty = true;
+        }
+        const hullRegen = getHullRegenRate();
+        if (hullRegen > 0 && state.hp > 0 && state.hp < state.maxHp) {
+          state.hp = Math.min(state.maxHp, state.hp + hullRegen * dt);
+          updatePlayerHullTexture(state.hp, state.maxHp);
+          hudDirty = true;
+        }
+      }
+      if (hudDirty) syncHUD();
+      updateLockOn(dt);
+      updateEnemiesAndWaves(dt);
+    }
+
+    function tick() {
+      const now = performance.now(), rawDt = Math.max(0, (now - lastTickMs) * 0.001);
+      lastTickMs = now;
+      const upgradesOpen = isUpgradesOverlayOpen();
+      const dt = (!document.hidden && !upgradesOpen && !state.paused && !(state.started && state.isPortrait)) ? Math.min(rawDt, 0.05) : 0;
+      if (dt > 0) { simElapsed += dt; update(dt, simElapsed); }
+      if (!document.hidden && !upgradesOpen) renderer.render(scene, camera);
+      updatePerfStats(rawDt, upgradesOpen);
+      if (isSoftwareGl) afterDraw(tick); else requestAnimationFrame(tick);
+    }
+
+    if (!isSoftwareGl) renderer.compile(scene, camera);
+    applyUserSettings(false);
+    updateHeatMeterVisual();
+    syncHUD();
+    tick();
+  </script>
+</body>
+</html>
